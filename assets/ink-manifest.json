@@ -1,0 +1,31 @@
+{
+  "upstream": "siliconjungle/shapeshift-labs-ink-studio",
+  "revision": "6e3d319ca8f7ddd90959fb5875eab384d961f0dc",
+  "stride": 16,
+  "assets": {
+    "oak": {
+      "file": "ink-oak.bin",
+      "count": 3313
+    },
+    "willow": {
+      "file": "ink-willow.bin",
+      "count": 3331
+    },
+    "shrub": {
+      "file": "ink-shrub.bin",
+      "count": 992
+    },
+    "stone": {
+      "file": "ink-stone.bin",
+      "count": 2140
+    },
+    "grain": {
+      "file": "ink-grain.bin",
+      "count": 2236
+    },
+    "hay": {
+      "file": "ink-hay.bin",
+      "count": 1288
+    }
+  }
+}

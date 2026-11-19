@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+ <meta name="theme-color" content="#101817"><meta name="description" content="全屏宋风三维象棋战场，以枪盾步阵、骑兵与砲营运筹山河。">
+ <title>山河棋志 · 两宋军阵</title>
+ <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%236d3024'/%3E%3Ctext x='24' y='35' text-anchor='middle' fill='%23e4cba0' font-size='30'%3E弈%3C/text%3E%3C/svg%3E">
+ <link rel="stylesheet" href="./style.css">
+ <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+ <main id="battlefield" aria-label="全屏三维象棋战场">
+  <div id="viewport"><div id="loading"><span>山 河 棋 志</span><small>正在整备两军 · 构筑山河</small></div></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <header class="brand"><span class="seal">弈</span><div><h1>山河棋志</h1><small>两宋军阵 / THE RIVER FRONTIER</small></div></header>
+  <section id="turn-card" class="turn-hud" aria-label="战况">
+   <div class="army-side red"><span>朱军</span><b id="red-count">16</b><i></i></div>
+   <div class="turn-center"><span id="turn-seal">帅</span><strong id="turn">红方行棋</strong><small id="round-number">第一回合</small></div>
+   <div class="army-side black"><span>青军</span><b id="black-count">16</b><i></i></div>
+  </section>
+  <nav class="top-actions" aria-label="战场菜单">
+   <button id="fullscreen" title="进入全屏" aria-label="进入全屏">⛶</button>
+   <button id="open-guide" aria-label="操作与棋规">?</button>
+   <button id="settings-toggle" aria-expanded="false" aria-controls="settings">军令 <span>☰</span></button>
+  </nav>
+  <aside id="settings" class="drawer" hidden aria-label="军令设置">
+   <div class="drawer-title"><h2>军令</h2><button id="settings-close" aria-label="关闭军令">×</button></div>
+   <div class="mode" role="group" aria-label="对弈模式"><button id="ai-mode" aria-pressed="true">人机对弈</button><button id="local-mode" aria-pressed="false">双人同屏</button></div>
+   <div class="setting" id="difficulty-row"><label for="difficulty">对手难度</label><select id="difficulty"><option value="1">入门</option><option value="2" selected>普通</option><option value="3">困难</option></select></div>
+   <div class="setting"><label for="sfx">交战演出与镜头</label><input id="sfx" type="checkbox" checked></div>
+   <p class="muted">两军接战后，胜方进占棋位。关闭演出可立即完成行棋。</p>
+   <button id="points" aria-pressed="true">阵地提示：显示</button>
+   <button id="restart" class="danger">重开对局</button>
+   <div class="drawer-links"><a href="./ART-DIRECTION.md" target="_blank" rel="noopener">美术设定</a><a href="./HISTORY.md" target="_blank" rel="noopener">史料</a><a href="./README.md" target="_blank" rel="noopener">说明</a><a href="./LICENSE" target="_blank" rel="noopener">许可</a></div>
+  </aside>
+  <section id="unit-card" class="unit-card" aria-label="部队详情">
+   <div class="unit-heading"><span id="unit-glyph">令</span><div><small id="unit-side">江防 · 两军列阵</small><h2 id="unit-name">待君调遣</h2></div></div>
+   <p id="unit-formation">点选部队，查看编制与行军路线</p>
+   <p id="unit-detail">以一枚棋子，统领一支军阵。</p>
+   <button id="inspect" disabled>检阅部队 <kbd>F</kbd></button>
+  </section>
+  <section class="command-hud" aria-label="当前军令">
+   <p id="status" role="status" aria-live="polite">请选择一支己方部队</p>
+   <div class="command-buttons"><button id="view" aria-pressed="false">◈ <span>俯视全局</span></button><button id="home-view">归阵 <kbd>R</kbd></button><button id="undo" disabled>悔棋</button></div>
+   <small class="controls-hint">左键拖动环视 · 右键拖动平移 · 滚轮缩放 · 双击检阅</small>
+  </section>
+  <nav class="bottom-right" aria-label="行军记录"><span id="move-count">00 / MOVES</span><button id="history-toggle" aria-expanded="false" aria-controls="chronicle">行军录 ☷</button></nav>
+  <aside id="chronicle" class="drawer history-drawer" hidden aria-label="行军录"><div class="drawer-title"><h2>行军录</h2><button id="history-close" aria-label="关闭行军录">×</button></div><div class="history"><p id="empty">战鼓未起，静候军令。</p><ol id="moves" aria-label="着法记录"></ol></div></aside>
+  <section id="combat-caption" hidden aria-live="polite"><small id="combat-sides"></small><h2 id="combat-title"></h2><p id="combat-stage"></p><button id="skip-battle">略过演出</button></section>
+  <div class="compass" aria-hidden="true"><span>北</span><i>✧</i></div>
+ </main>
+ <dialog id="guide"><div class="drawer-title"><h2>统军之法</h2><form method="dialog"><button aria-label="关闭">×</button></form></div><p>整片窗口就是战场。点击己方部队，再点击亮起的地面空地行棋。每支军阵仍代表一枚象棋，人数和交战演出不改变胜负规则。</p><p>左键拖动环视，右键拖动平移，滚轮或双指缩放；双击部队或按 F 近距离检阅，按 R 回到全局。键盘方向键选择棋位，回车落子。右上角 ⛶ 可进入屏幕全屏，Esc 退出。</p><dl><dt>帅 / 将 · 中军帅帐</dt><dd>九宫内直走一步，双方将帅不可无遮挡相对。</dd><dt>仕 / 士 · 参军卫帐</dt><dd>九宫内斜行一步。</dd><dt>相 / 象 · 象阵仪卫</dt><dd>斜走两步，不过河，象眼被堵不能走。</dd><dt>马 · 披甲骑阵</dt><dd>走日字，受马腿限制。</dd><dt>车 · 战车卫队</dt><dd>沿直线移动，不能越子。</dd><dt>炮 / 砲 · 牵引砲营</dt><dd>空走同车，吃子要恰好隔一枚棋子。</dd><dt>兵 / 卒 · 枪盾步阵</dt><dd>每步向前一格，过河后可横走，不能后退。</dd></dl><p>将死或困毙判负；三次重复按和棋处理，暂不细分长将、长捉。部队造型为宋风艺术转译。</p><a href="./HISTORY.md" target="_blank" rel="noopener">阅读史料与造型说明 →</a></dialog>
+ <script type="module" src="./app.js"></script>
+</body>
+</html>
