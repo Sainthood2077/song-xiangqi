@@ -6,11 +6,33 @@ import {makeWorld,battlePosition,WORLD_SCALE} from './world.js';
 import {BattleDirector} from './combat.js';
 import {loadInk} from './ink.js';
 
+// Pixelated presentation: render the 3D world into a small target, then
+// upscale it with nearest-neighbour sampling so everything reads as chunky
+// pixels (sprite-stack / NIUM style) while the camera stays fully 3D.
+function pixelPipeline(renderer){
+ const target=new T.WebGLRenderTarget(4,4,{
+  minFilter:T.NearestFilter,magFilter:T.NearestFilter,
+  format:T.RGBAFormat,depthBuffer:true,stencilBuffer:false,
+ });
+ target.texture.colorSpace=T.SRGBColorSpace;
+ const postScene=new T.Scene(),postCamera=new T.OrthographicCamera(-1,1,1,-1,0,1);
+ const quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({map:target.texture}));
+ quad.frustumCulled=false;postScene.add(quad);
+ return{target,postScene,postCamera,
+  resize(w,h){
+   // ~3 world pixels per screen pixel; clamp so tiny windows stay legible.
+   const scale=Math.max(2.2,Math.min(3.6,Math.round(devicePixelRatio*2.4)));
+   target.setSize(Math.max(160,Math.floor(w/scale)),Math.max(120,Math.floor(h/scale)));
+  }};
+}
+
 export async function createScene(container,onSquare,{onCombat,onInspect}={}){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+ const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
+ renderer.setPixelRatio(1);
+ const pipeline=pixelPipeline(renderer);
  const scene=new T.Scene();scene.background=new T.Color(0x9b9d8d);scene.fog=new T.FogExp2(0x9b9d8d,.0042);
  const camera=new T.PerspectiveCamera(43,1,.15,600);
  const canvas=renderer.domElement;canvas.tabIndex=0;canvas.setAttribute('aria-label','全屏三维象棋战场：方向键选择棋位，回车落子，F检阅，R归阵');container.appendChild(canvas);
@@ -39,7 +61,7 @@ export async function createScene(container,onSquare,{onCombat,onInspect}={}){
   const count=Math.min(16,Math.max(2,Math.floor(length/.85)));
   route.children.forEach((o,n)=>{o.visible=n<count;if(!o.visible)return;const t=(n+1)/(count+1);o.position.copy(from).lerp(to,t);o.position.y+=.45+Math.sin(t*Math.PI)*.55;o.rotation.y=Math.atan2(direction.x,direction.z);});
  }
- const director=new BattleDirector(scene,camera,controls,onCombat);
+ const director=new BattleDirector(scene,camera,controls,onCombat,(pos,strength)=>world.addRipple(pos.x,pos.z,strength));
  const homeTarget=()=>new T.Vector3(0,.5,-1.5);
  function homePosition(overhead=false){const f=Math.max(1,1.10/camera.aspect);return overhead?new T.Vector3(0,76*f,1.3):new T.Vector3(7,39,66).multiplyScalar(f);}
  function cameraTo(position,target,immediate=false){
@@ -86,17 +108,18 @@ export async function createScene(container,onSquare,{onCombat,onInspect}={}){
   const wasActive=!!director.active;
   if(director.frame(now))dirty=true;
   if(wasActive&&!director.active&&discarded){discarded=null;rebuild();}
-  world.update(reduced?0:now/1000,renderer);
+  world.update(reduced?0:now/1000,new T.Vector2(pipeline.target.width,pipeline.target.height));
   if(!director.active&&selectedIndex!==null){const root=rendered.get(boardState[selectedIndex]?.id);if(root){root.position.y=battlePosition(selectedIndex).y+.30+(reduced?0:Math.sin(now*.003)*.055);dirty=true;}}
   if(dirty){batches.update(camera);renderer.shadowMap.needsUpdate=true;dirty=false;}
-  renderer.render(scene,camera);drawn++;
+  renderer.setRenderTarget(pipeline.target);renderer.render(scene,camera);
+  renderer.setRenderTarget(null);renderer.render(pipeline.postScene,pipeline.postCamera);drawn++;
   pending=requestAnimationFrame(draw);
  }
  function wake(){if(!pending)pending=requestAnimationFrame(draw);}
  document.addEventListener('visibilitychange',wake);
  const resize=new ResizeObserver(()=>{
   const w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5,Math.sqrt(3200000/(w*h))));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+   renderer.setSize(w,h,false);pipeline.resize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
   if(!hasSized){cameraTo(homePosition(),homeTarget(),true);hasSized=true;}dirty=true;wake();
  });resize.observe(container);
  function pick(event){

@@ -39,11 +39,11 @@
 
 上游：[siliconjungle/shapeshift-labs-ink-studio](https://github.com/siliconjungle/shapeshift-labs-ink-studio)，固定修订 `6e3d319ca8f7ddd90959fb5875eab384d961f0dc`，MIT许可。
 
-1. `tools/bake-ink.cjs` 使用上游真实的 `makeBuilder`、`makeSculpt`、`S.tree`、`S.rock`、`S.ball`、`S.lathe` 与 `S.bake`，烘焙6种原创资产。
+1. `tools/bake-ink.cjs` 与 `tools/bake-ink-extended.cjs` 使用上游真实的 `makeBuilder`、`makeSculpt`、`K.sculpt`、`K.grow.rock`、`S.tree`、`S.rock`、`S.ball`、`S.box`、`S.lathe`、`S.join` 与 `S.bake`，烘焙18种原创资产（`oak`、`willow`、`shrub`、`stone`、`grain`、`hay`、`bamboo`、`pine`、`maple`、`lotus`、`reed`、`log`、`cairn`、`cliff`、`stele`、`beacon`、`brush`、`crate`）。
 2. `assets/ink-*.bin` 保留原始16浮点的splat布局和协方差，清单包含各资产点数与上游修订。
-3. `ink.js` 变换协方差并投影为屏幕椭圆，采用不透明抖动覆盖写入Three.js深度缓冲。它与人物、地形共用相机和遮挡；这是一套适配器，不是上游完整WebGL渲染器。
-4. `vendor/ink-studio/airflow.js` 是上游实际源码，只添加ES模块导出；树冠和烟火使用其风场公式。
-5. 静态树林、石块、灌丛和粮草共有约85万个splats；人物仍为可动画的实例化网格。没有将概念图贴到屏幕后充当三维场景。
+3. `ink.js` 变换协方差并投影为屏幕椭圆，同时支持静态/风动/水波浮沉/自发光地形splat（`makeInkLandscape`）与河谷薄雾、飘叶、余烬大气粒子层（`makeInkAtmosphere`）。
+4. `vendor/ink-studio/airflow.js` 与 `vendor/ink-studio/ripple-field.js` 是上游实际源码，仅添加ES模块导出；树冠、竹林、芦苇、飘叶、烟火使用 `Airflow` 风场公式，河道水面使用 `RippleField` 行波内核响应船只、桥桩、礁石与交战冲击。
+5. 静态树林、竹林、崖石、莲叶、芦苇、界碑、烽燧等共有百余万个splats；人物仍为可动画的实例化网格。没有将概念图贴到屏幕后充当三维场景。
 
 复现烘焙：克隆上游、检出上述修订，在本项目目录运行 `node tools/bake-ink.cjs <上游目录>`。运行游戏只需已提交的资产，不需要下载整套Ink Studio或运行Node构建。上游许可见 `vendor/ink-studio/LICENSE`；不能用本项目的非商业许可取消上游MIT授权。
 

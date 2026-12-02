@@ -26,6 +26,54 @@
     "hay": {
       "file": "ink-hay.bin",
       "count": 1288
+    },
+    "bamboo": {
+      "file": "ink-bamboo.bin",
+      "count": 7500
+    },
+    "pine": {
+      "file": "ink-pine.bin",
+      "count": 4088
+    },
+    "maple": {
+      "file": "ink-maple.bin",
+      "count": 3329
+    },
+    "lotus": {
+      "file": "ink-lotus.bin",
+      "count": 2150
+    },
+    "reed": {
+      "file": "ink-reed.bin",
+      "count": 2072
+    },
+    "log": {
+      "file": "ink-log.bin",
+      "count": 600
+    },
+    "cairn": {
+      "file": "ink-cairn.bin",
+      "count": 1328
+    },
+    "cliff": {
+      "file": "ink-cliff.bin",
+      "count": 10161
+    },
+    "stele": {
+      "file": "ink-stele.bin",
+      "count": 1502
+    },
+    "beacon": {
+      "file": "ink-beacon.bin",
+      "count": 2386
+    },
+    "brush": {
+      "file": "ink-brush.bin",
+      "count": 982
+    },
+    "crate": {
+      "file": "ink-crate.bin",
+      "count": 1130
     }
   }
 }

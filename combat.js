@@ -7,8 +7,8 @@ const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 
 // Choreography is visual only. The rules engine has already resolved the move.
 export class BattleDirector {
- constructor(scene,camera,controls,onCombat){
-  this.scene=scene;this.camera=camera;this.controls=controls;this.onCombat=onCombat;
+ constructor(scene,camera,controls,onCombat,onImpact){
+  this.scene=scene;this.camera=camera;this.controls=controls;this.onCombat=onCombat;this.onImpact=onImpact;
   const dustMaterial=new T.MeshStandardMaterial({color:0xb8a279,transparent:true,opacity:.24,depthWrite:false,roughness:1});
   this.dust=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),dustMaterial,34);this.dust.visible=false;this.dust.frustumCulled=false;scene.add(this.dust);
   this.projectile=new T.Mesh(new T.IcosahedronGeometry(.20,2),new T.MeshStandardMaterial({color:0x666761,roughness:.95}));this.projectile.castShadow=true;this.projectile.visible=false;scene.add(this.projectile);
@@ -20,7 +20,7 @@ export class BattleDirector {
   this.finish();
   const capture=!!enemy,ranged=entry.piece.kind==='c',duration=capture?4200:Math.min(1700,850+from.distanceTo(to)*25);
   const direction=to.clone().sub(from);direction.y=0;direction.normalize();
-  this.active={root,enemy,entry,from,to,direction,capture,ranged,duration,start:performance.now(),stage:'',camera:this.camera.position.clone(),target:this.controls.target.clone()};
+  this.active={root,enemy,entry,from,to,direction,capture,ranged,duration,start:performance.now(),stage:'',impacted:false,camera:this.camera.position.clone(),target:this.controls.target.clone()};
   root.rotation.y=Math.atan2(direction.x,direction.z);
   if(enemy)enemy.rotation.y=root.rotation.y+Math.PI;
   this.controls.enabled=false;
@@ -39,6 +39,7 @@ export class BattleDirector {
    const terrain=height(root.position.x/WORLD_SCALE,root.position.z/WORLD_SCALE)*WORLD_SCALE;
    root.position.y=Math.max(root.position.y,terrain+.08)+Math.sin(t*Math.PI)*.75;
    poseArmy(root,seconds,{march:Math.sin(t*Math.PI)});
+   if(t>=.5&&!a.impacted){a.impacted=true;this.onImpact?.(root.position,0.9);}
   }else{
    const staging=to.clone().addScaledVector(direction,-3.35);staging.y=to.y;
    const approach=smooth(t/.28),enter=smooth((t-.78)/.18),strike=t>.28&&t<.69?(.35+.65*Math.sin((t-.28)/.41*Math.PI)**2):0;
@@ -50,9 +51,11 @@ export class BattleDirector {
     this.projectile.visible=t>=.30&&t<.60;
     this.projectile.position.copy(from).lerp(to,flight);this.projectile.position.y+=1.5+Math.sin(flight*Math.PI)*Math.min(9,3+from.distanceTo(to)*.15);
     this.projectile.rotation.x=seconds*5;
+    if(t>=.60&&!a.impacted){a.impacted=true;this.onImpact?.(to,1.5);}
    }else{
     root.position.copy(from).lerp(staging,approach).lerp(to,enter);
     poseArmy(root,seconds,{march:t<.28?1:t>.78&&t<.96?1:0,attack:strike});
+    if(t>=.40&&!a.impacted){a.impacted=true;this.onImpact?.(to,1.2);}
    }
    enemy.position.copy(to).addScaledVector(direction,defeat*.40);
    if(t<.28)root.position.y+=Math.sin(t/.28*Math.PI)*.60;

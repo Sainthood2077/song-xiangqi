@@ -1,6 +1,6 @@
-# 山河棋志 · 河谷军阵
+# 山河棋志 · 像素河谷军阵
 
-以宋代江防战争与山水画卷为参考的三维象棋。整片窗口就是战场：蜿蜒河道、自然草地与踩踏空地、树林山坡、木桥粮船、营帐辎重、两翼烟火。兵为36人枪盾阵，马为12骑；帅居大军帐，士居带守卫的小军帐。部队可近距离检阅，移动时浮起并指示方向，吃子包含接战与溃退演出。
+以宋代江防战争与山水画卷为参考的像素风（sprite-stack / NIUM 风格）三维象棋。整个战场以低分辨率渲染后最近邻放大，呈现 16-bit 像素美术，同时保持完整 3D 镜头与物理。整片窗口就是战场：蜿蜒河道、自然草地与踩踏空地、树林山坡、木桥粮船、营帐辎重、两翼烟火。兵为36人枪盾阵，马为12骑；帅居大军帐，士居带守卫的小军帐。部队可近距离检阅，移动时浮起并指示方向，吃子包含接战与溃退演出。
 
 [美术设计与历史核对](./ART-DIRECTION.md) · [史料与规则](./HISTORY.md) · [原创设定图](./art/river-frontier-concept.png) · [第三方许可](./THIRD-PARTY.md)
 
@@ -26,9 +26,9 @@ node preview.mjs
 
 - `world.js`：非线性河岸与阵地坐标、自然地形、草地、营寨、粒子烟火。
 - `models.js`、`camp.js`：可动画的军阵、帐幕、桌案、灯笼、辎重。
-- `ink.js`：Ink Studio协方差splats到Three.js的适配器，同相机、同深度缓冲。
-- `tools/bake-ink.cjs`：用Ink Studio真实SDF接口烘焙6种原创资产；修订固定在清单中。
-- `vendor/ink-studio/airflow.js`：实际使用的上游风动公式；保留MIT许可。
+- `ink.js`：Ink Studio协方差splats到Three.js的适配器（地形实体 `makeInkLandscape` 与薄雾/飘叶/余烬大气层 `makeInkAtmosphere`），同相机、同深度缓冲。
+- `tools/bake-ink.cjs`、`tools/bake-ink-extended.cjs`：用Ink Studio真实SDF与程序化造型接口烘焙18种原创资产；修订固定在清单中。
+- `vendor/ink-studio/airflow.js`、`vendor/ink-studio/ripple-field.js`：实际使用的上游风动公式与水波行波场；保留MIT许可。
 - `scene.js`、`combat.js`：全屏场景、检阅、拾取、浮起与方向、接战镜头。
 - `rules.js`、`ai.js`、`app.js`：规则、Worker对手、对局与界面。
 
