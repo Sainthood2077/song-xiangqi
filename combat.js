@@ -4,6 +4,10 @@ import {height,WORLD_SCALE} from './world.js';
 
 const clamp=T.MathUtils.clamp;
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+// Ease-in acceleration for charges: slow off the mark, hard arrival.
+const charge=t=>t*t*t;
+// Overshoot a little past the target then settle, for a weighty landing.
+const settle=t=>{const s=1-Math.pow(1-t,3);return s+Math.sin(t*Math.PI)*.04;};
 
 // Choreography is visual only. The rules engine has already resolved the move.
 export class BattleDirector {
@@ -15,6 +19,7 @@ export class BattleDirector {
   this.sparks=new T.InstancedMesh(new T.SphereGeometry(.025,4,3),new T.MeshBasicMaterial({color:0xffd28a}),18);this.sparks.visible=false;this.sparks.frustumCulled=false;scene.add(this.sparks);
   this.dummy=new T.Object3D();this.active=null;
   this.heading=new T.ArrowHelper(new T.Vector3(0,0,1),new T.Vector3(),2,0xe9c179,.45,.26);this.heading.visible=false;scene.add(this.heading);
+  this.shake=0;
  }
  start(root,enemy,entry,from,to){
   this.finish();
@@ -34,16 +39,16 @@ export class BattleDirector {
   const {root,enemy,from,to,direction}=a;
   this.heading.position.copy(root.position).add(new T.Vector3(0,.45,0));this.heading.setLength(Math.max(.6,Math.min(2.4,root.position.distanceTo(to))),.45,.26);
   if(!a.capture){
-   root.position.copy(from).lerp(to,smooth(t));
-   if(a.entry.piece.kind==='h'){root.position.x+=Math.sin(t*Math.PI)*direction.z*.7;root.position.z-=Math.sin(t*Math.PI)*direction.x*.7;}
+   root.position.copy(from).lerp(to,settle(t));
+   if(a.entry.piece.kind==='h'){root.position.x+=Math.sin(t*Math.PI)*direction.z*.9;root.position.z-=Math.sin(t*Math.PI)*direction.x*.9;}
    const terrain=height(root.position.x/WORLD_SCALE,root.position.z/WORLD_SCALE)*WORLD_SCALE;
-   root.position.y=Math.max(root.position.y,terrain+.08)+Math.sin(t*Math.PI)*.75;
-   poseArmy(root,seconds,{march:Math.sin(t*Math.PI)});
-   if(t>=.5&&!a.impacted){a.impacted=true;this.onImpact?.(root.position,0.9);}
+   root.position.y=Math.max(root.position.y,terrain+.08)+Math.sin(t*Math.PI)*1.0;
+   poseArmy(root,seconds,{march:Math.sin(t*Math.PI)*1.25});
+   if(t>=.5&&!a.impacted){a.impacted=true;this.onImpact?.(root.position,1.1);this.shake=.5;}
   }else{
    const staging=to.clone().addScaledVector(direction,-3.35);staging.y=to.y;
-   const approach=smooth(t/.28),enter=smooth((t-.78)/.18),strike=t>.28&&t<.69?(.35+.65*Math.sin((t-.28)/.41*Math.PI)**2):0;
-   const defeat=clamp((t-.59)/.23,0,1);
+   const approach=charge(t/.28),enter=charge((t-.78)/.18),strike=t>.28&&t<.69?(.35+.65*Math.sin((t-.28)/.41*Math.PI)**2):0;
+   const defeat=charge(clamp((t-.59)/.23,0,1));
    if(a.ranged){
     root.position.copy(from).lerp(to,enter);
     poseArmy(root,seconds,{attack:Math.sin(clamp((t-.12)/.34,0,1)*Math.PI),march:enter>0&&enter<1?1:0});
@@ -51,11 +56,11 @@ export class BattleDirector {
     this.projectile.visible=t>=.30&&t<.60;
     this.projectile.position.copy(from).lerp(to,flight);this.projectile.position.y+=1.5+Math.sin(flight*Math.PI)*Math.min(9,3+from.distanceTo(to)*.15);
     this.projectile.rotation.x=seconds*5;
-    if(t>=.60&&!a.impacted){a.impacted=true;this.onImpact?.(to,1.5);}
+    if(t>=.60&&!a.impacted){a.impacted=true;this.onImpact?.(to,1.5);this.shake=1.1;}
    }else{
     root.position.copy(from).lerp(staging,approach).lerp(to,enter);
     poseArmy(root,seconds,{march:t<.28?1:t>.78&&t<.96?1:0,attack:strike});
-    if(t>=.40&&!a.impacted){a.impacted=true;this.onImpact?.(to,1.2);}
+    if(t>=.40&&!a.impacted){a.impacted=true;this.onImpact?.(to,1.2);this.shake=1.2;}
    }
    enemy.position.copy(to).addScaledVector(direction,defeat*.40);
    if(t<.28)root.position.y+=Math.sin(t/.28*Math.PI)*.60;
@@ -74,6 +79,12 @@ export class BattleDirector {
    const blend=smooth(t/.20)*(1-smooth((t-.83)/.17));
    this.camera.position.copy(a.camera).lerp(close,blend);this.controls.target.copy(a.target).lerp(middle,blend);this.camera.lookAt(this.controls.target);
    this.effects(t,seconds,to,staging,strike,defeat,a.ranged);
+  }
+  // Camera shake decays fast; applied on top of whatever framing is active.
+  if(this.shake>0){
+   const s=this.shake;
+   this.camera.position.x+=Math.sin(seconds*61)*s*.16;this.camera.position.y+=Math.cos(seconds*53)*s*.12;this.camera.position.z+=Math.sin(seconds*47)*s*.16;
+   this.camera.lookAt(this.controls.target);this.shake*=.82;if(this.shake<.02)this.shake=0;
   }
   if(t===1)this.finish();
   return true;
@@ -96,6 +107,7 @@ export class BattleDirector {
  }
  finish(){
   const a=this.active;if(!a)return null;
+   this.shake=0;
   a.root.position.copy(a.to);a.root.rotation.y=a.root.userData.defaultYaw;poseArmy(a.root,0);
   if(a.enemy){a.enemy.rotation.y=a.enemy.userData.defaultYaw;poseArmy(a.enemy,0);}
   this.camera.position.copy(a.camera);this.controls.target.copy(a.target);this.controls.enabled=true;this.controls.update();

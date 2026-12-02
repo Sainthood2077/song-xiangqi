@@ -33,15 +33,17 @@ export async function createScene(container,onSquare,{onCombat,onInspect}={}){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
  renderer.setPixelRatio(1);
  const pipeline=pixelPipeline(renderer);
- const scene=new T.Scene();scene.background=new T.Color(0x9b9d8d);scene.fog=new T.FogExp2(0x9b9d8d,.0042);
+ // Smoky dusk battlefield: warm haze, low amber sun, cooler ground bounce.
+ const haze=new T.Color(0x584f42);
+ const scene=new T.Scene();scene.background=haze.clone();scene.fog=new T.FogExp2(haze.getHex(),.0045);
  const camera=new T.PerspectiveCamera(43,1,.15,600);
  const canvas=renderer.domElement;canvas.tabIndex=0;canvas.setAttribute('aria-label','全屏三维象棋战场：方向键选择棋位，回车落子，F检阅，R归阵');container.appendChild(canvas);
  const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.12;controls.enablePan=true;
  controls.screenSpacePanning=false;controls.minDistance=4;controls.maxDistance=300;controls.maxPolarAngle=Math.PI*.44;controls.minPolarAngle=.035;
  const pmrem=new T.PMREMGenerator(renderer),room=new RoomEnvironment(),environment=pmrem.fromScene(room,.035);
- scene.environment=environment.texture;scene.environmentIntensity=.42;room.dispose();pmrem.dispose();
- scene.add(new T.HemisphereLight(0xe4e0c9,0x374639,1.5));
- const sun=new T.DirectionalLight(0xffd2a0,2.5);sun.position.set(-42,52,16);sun.castShadow=true;
+ scene.environment=environment.texture;scene.environmentIntensity=.26;room.dispose();pmrem.dispose();
+ scene.add(new T.HemisphereLight(0xcdb48a,0x2c2a22,1.2));
+ const sun=new T.DirectionalLight(0xffb163,2.1);sun.position.set(-52,26,20);sun.castShadow=true;
  sun.shadow.mapSize.set(innerWidth<700?2048:4096,innerWidth<700?2048:4096);
  Object.assign(sun.shadow.camera,{left:-55,right:55,top:58,bottom:-58,near:1,far:150});sun.shadow.normalBias=.035;sun.shadow.bias=-.00008;scene.add(sun);
  const fill=new T.DirectionalLight(0x9bbdcc,.65);fill.position.set(22,20,-35);scene.add(fill);

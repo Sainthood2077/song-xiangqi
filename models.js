@@ -252,9 +252,11 @@ export function poseArmy(root,time,{march=0,attack=0,defend=0,defeat=0}={}){
   const fall=T.MathUtils.clamp((defeat-n/Math.max(1,root.userData.members.length-1)*.32)*1.7,0,1);
   if(fall){actor.rotation.z=(n%2?1:-1)*fall*1.35;actor.rotation.x=-fall*.35;actor.position.y=-fall*.18;actor.position.x+=(n%2?1:-1)*fall*.25;}
   const alive=1-fall,walking=march*alive,striking=attack*alive,guarding=defend*alive,type=actor.userData.type;
-  actor.position.y+=Math.abs(Math.sin(phase))*.035*walking;
-  actor.position.z+=Math.sin(phase*.8)*.12*striking-guarding*.09;
-  actor.rotation.x+=striking*.08;
+  // Idle sway keeps formations alive even when standing still.
+  const idle=Math.sin(time*2.1+n*.9)*.012*alive;
+  actor.position.y+=idle*.4+Math.abs(Math.sin(phase))*.045*walking;
+  actor.position.z+=Math.sin(phase*.8)*.14*striking-guarding*.09;
+   actor.rotation.x+=striking*.10+idle*.5;actor.rotation.z+=Math.sin(time*1.6+n)*idle*.6;
   for(let i=0;i<2;i++){
    const sign=i===0?-1:1,leg=rig.legs[i],arm=rig.arms[i];
    // Riders and charioteers keep their seated/standing pose while their mount moves.

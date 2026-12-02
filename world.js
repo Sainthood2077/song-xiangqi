@@ -76,7 +76,7 @@ export function makeWorld(scene,inkAssets,groundArt){
  for(const s of [-1,1])ripples.add({at:[bridgeX+s*.43,.005,bridgeZ+s*.45],start:s>0?0:1.9,repeat:3.6,strength:.8});
  for(const rx of [-4.5,1.8,6.2])ripples.add({at:[rx,.005,riverZ(rx)+.12],start:Math.abs(rx)*.4,repeat:4.2,strength:.65});
 
- const time={value:0},waterMat=mat(0x577f78,{roughness:.24,metalness:.35});
+ const time={value:0},waterMat=mat(0x4a5a50,{roughness:.3,metalness:.25});
  waterMat.onBeforeCompile=s=>{
   s.uniforms.flowTime=time;
   s.uniforms.rippleDrops=rippleUniforms.rippleDrops;
@@ -147,12 +147,13 @@ export function makeWorld(scene,inkAssets,groundArt){
  for(const [x,z] of beacons)ink('beacon',x,z,.38,0);
 
  const inkLandscape=makeInkLandscape(scene,inkAssets,placements);
- const fires=[[-9.1,-3.6],[9.4,6.8],[-14,-8.4],[13,-10.5],[18,-4.2],[-17,8.2]];
+ const fires=[[-9.1,-3.6],[9.4,6.8],[-14,-8.4],[13,-10.5],[18,-4.2],[-17,8.2],[-6.2,7.4],[6.8,-6.6],[-19,1.8],[19.5,3.4],[3.4,11.2],[-3.8,-11.8]];
  for(const [x,z] of fires){const y=height(x,z);for(let j=0;j<8;j++)add('box',burnt,x+rr(-.5,.5),y+rr(.08,.25),z+rr(-.4,.4),rr(.3,.8),.08,.10,rr(0,6),0,rr(-.4,.4));}
  for(const {geometry,material,matrices} of batches.values()){const m=new T.InstancedMesh(geometry,material,matrices.length);matrices.forEach((v,i)=>m.setMatrixAt(i,v));m.castShadow=true;m.receiveShadow=true;scene.add(m);}
  const fireSources=fires.map(([x,z])=>[x,height(x,z),z]);
  const emberSources=[...fireSources,...beacons.map(([x,z])=>[x,height(x,z)+.48,z])];
  const fx=makeFire(scene,fireSources,random);
+ const drift=makeDrift(scene,random);
  const inkAtmosphere=makeInkAtmosphere(scene,{heightAt:height,riverZ,riverWidth,sources:emberSources});
  const marker=document.createElement('canvas');marker.width=marker.height=128;const mc=marker.getContext('2d'),fade=mc.createRadialGradient(64,64,16,64,64,64);fade.addColorStop(0,'rgba(255,255,255,.25)');fade.addColorStop(.65,'rgba(255,255,255,.7)');fade.addColorStop(1,'rgba(255,255,255,0)');mc.fillStyle=fade;mc.fillRect(0,0,128,128);const markerMap=new T.CanvasTexture(marker);
  const sites=[];
@@ -179,7 +180,7 @@ export function makeWorld(scene,inkAssets,groundArt){
    const rf=ripples.frame(t,rippleDropArray);
    rippleUniforms.rippleCount.value=rf.count;
    for(let i=0;i<rf.count;i++){const o=i*4;rippleUniforms.rippleDrops.value[i].set(rf.drops[o],rf.drops[o+1],rf.drops[o+2],rf.drops[o+3]);}
-   inkLandscape.update(t,viewport);inkAtmosphere.update(t,viewport);fx.update(t);
+  inkLandscape.update(t,viewport);inkAtmosphere.update(t,viewport);fx.update(t);drift.update(t);
   },
   stats:{splats:inkLandscape.count+inkAtmosphere.count,atmosphereSplats:inkAtmosphere.count,sceneryBatches:batches.size,grassBlades:gp.length/9}
  };
@@ -198,8 +199,32 @@ function makeFire(scene,sources,random){
  p.x+=airflowBend(time,seed.y*8.,1.3,life*.15);vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
  float size=kind<.5?(.4+life*.85):kind<1.5?.23*(1.-life)+.05:.025;gl_PointSize=clamp(size*3300./max(1.,-mv.z),1.,160.);
  }`,fragmentShader:`varying float life,type;void main(){vec2 uv=gl_PointCoord*2.-1.;float d=dot(uv,uv);if(d>1.)discard;float edge=pow(1.-d,2.);vec3 c;float a;
- if(type<.5){c=mix(vec3(.13,.14,.12),vec3(.34,.35,.30),life);a=edge*sin(life*3.14159)*.32;}
- else{c=mix(vec3(1.,.76,.24),vec3(.84,.19,.025),life);a=edge*(1.-life)*.85;}gl_FragColor=vec4(c,a);
+ if(type<.5){c=mix(vec3(.10,.10,.09),vec3(.28,.26,.22),life);a=edge*sin(life*3.14159)*.5;}
+ else{c=mix(vec3(1.,.72,.18),vec3(.88,.22,.02),life);a=edge*(1.-life)*1.0;}gl_FragColor=vec4(c,a);
  #include <colorspace_fragment>
  }`});const mesh=new T.Points(g,m);mesh.frustumCulled=false;scene.add(mesh);return {update(t){m.uniforms.time.value=t;for(let i=0;i<sources.length*12;i++){const p=sources[Math.floor(i/12)],phase=(i*.137+t*.9)%1,angle=i*2.399;dummy.position.set(p[0]+Math.cos(angle)*.23+phase*.12,p[1]+.12+phase*.63,p[2]+Math.sin(angle)*.23);dummy.scale.set(.075*(1-phase)+.015,.20*(1-phase)+.035,.06*(1-phase)+.01);dummy.rotation.z=Math.sin(t*5+i)*.24;dummy.updateMatrix();flames.setMatrixAt(i,dummy.matrix);}flames.instanceMatrix.needsUpdate=true;}};
+}
+
+// Wind-borne embers & ash drifting across the whole battlefield so the air reads as on-fire.
+export function makeDrift(scene,random){
+ const rr=(a,b)=>a+(b-a)*random();
+ const N=900,p=new Float32Array(N*3),seed=new Float32Array(N*3);
+ for(let i=0;i<N;i++){p[i*3]=rr(-24,24);p[i*3+1]=rr(0,12);p[i*3+2]=rr(-22,16);seed[i*3]=random();seed[i*3+1]=random();seed[i*3+2]=random();}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('seed',new T.BufferAttribute(seed,3));
+ const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0}},vertexShader:`
+ attribute vec3 seed;uniform float time;varying float v;
+ void main(){
+  vec3 p=position;float s=seed.x,sp=.25+seed.y*.5;
+  float t=fract(time*sp*.06+s);
+  p.x+=t*22.-11.+sin(time*.7+s*40.)*1.4;p.y=mod(p.y+t*9.,13.);p.z+=t*7.-3.5+cos(time*.5+s*31.)*1.2;
+  v=seed.z;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
+  gl_PointSize=clamp((v>.82?2.2:1.0)*(1.-.55*t)*200./max(1.,-mv.z),.7,9.);
+ }`,fragmentShader:`
+ varying float v;void main(){vec2 uv=gl_PointCoord*2.-1.;float d=dot(uv,uv);if(d>1.)discard;
+  vec3 c=v>.82?mix(vec3(1.,.58,.14),vec3(.9,.28,.04),v):vec3(.26,.24,.21);
+  float a=(1.-d)*(v>.82?.9:.22);gl_FragColor=vec4(c,a);
+  #include <colorspace_fragment>
+ }`});
+ const mesh=new T.Points(g,m);mesh.frustumCulled=false;scene.add(mesh);
+ return {update(t){m.uniforms.time.value=t;}};
 }

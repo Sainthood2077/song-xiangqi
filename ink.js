@@ -35,7 +35,7 @@ export function makeInkLandscape(parent,assets,placements){
  }
  const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);
  for(const [name,array,size] of [['center',centers,3],['covA',a,3],['covB',b,3],['splatColor',colors,3],['motion',motion,3]])g.setAttribute(name,new T.InstancedBufferAttribute(array,size));g.instanceCount=count;
- const material=new T.ShaderMaterial({uniforms:{viewport:{value:new T.Vector2(1600,1000)},time:{value:0},fogTint:{value:new T.Color(0x9b9d8d)}},vertexShader:`
+ const material=new T.ShaderMaterial({uniforms:{viewport:{value:new T.Vector2(1600,1000)},time:{value:0},fogTint:{value:new T.Color(0x584f42)}},vertexShader:`
  attribute vec3 center,covA,covB,splatColor,motion;
  uniform vec2 viewport;uniform float time;varying vec2 local;varying vec3 pigment;varying float depth,emissive;
  ${Airflow.glsl}
@@ -77,7 +77,7 @@ export function makeInkLandscape(parent,assets,placements){
 
 // Ink Studio atmospheric splats: feathered river mist wisps (K.mist), delicate fluttering
 // valley leaves/petals (K.weather.fall kind 15), and rising beacon/fire embers (kind 3).
-export function makeInkAtmosphere(parent,{heightAt,riverZ,riverWidth,sources=[],fogTint=0x9b9d8d,seed=4099}){
+export function makeInkAtmosphere(parent,{heightAt,riverZ,riverWidth,sources=[],fogTint=0x584f42,seed=4099}){
  let s=seed>>>0;
  const rand=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296),rr=(a,b)=>a+(b-a)*rand();
  const items=[],c=new T.Color();
@@ -86,11 +86,11 @@ export function makeInkAtmosphere(parent,{heightAt,riverZ,riverWidth,sources=[],
   items.push({x,y,z,rx,ry,rz,r:c.r,g:c.g,b:c.b,kind,phase,speed,range,density,sway});
  }
  // 1. Soft river mist wisps hovering lightly above the meandering stream
- const mistColors=[0xcfd6c9,0xdbe0d3,0xc2cdc2];
- for(let i=0;i<160;i++){
+ const mistColors=[0x8a857a,0x7a756b,0x93897a];
+ for(let i=0;i<120;i++){
   const x=rr(-20,20),w=riverWidth(x),z=riverZ(x)+rr(-1.1,1.1)*w;
   const y=.03+rr(.03,.16);
-  push(x,y,z,rr(.06,.15),rr(.008,.018),rr(.05,.11),mistColors[i%3],6,rr(0,6.28),rr(.35,.75),rr(.02,.05),rr(.12,.22),rr(.12,.28));
+  push(x,y,z,rr(.022,.05),rr(.003,.006),rr(.016,.04),mistColors[i%3],6,rr(0,6.28),rr(.35,.75),rr(.02,.05),rr(.05,.09),rr(.12,.28));
  }
  // 2. Delicate fluttering leaves & petals along the flanking groves & riverbanks (kind 15)
  const leafColors=[0x6d8446,0x959956,0xc16532,0xd7a04e,0x496d49,0xdf9297];
